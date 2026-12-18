@@ -142,6 +142,24 @@ authorization: Bearer capyd_xxx        origin: https://capy.ai
 
 实测一次回合：4.2–6.3 秒，`inputTokens≈21.7k`（prompt cache 命中 21.5k）。
 
+## 6.5 地区限制（2026-12-19 实测）
+
+`deepseek/deepseek-v4.1-flash-ads` 与 `zai/glm-5.3-flash-ads` 是广告赞助模型，
+**只有美国、加拿大、英国、澳大利亚、新西兰、爱尔兰的出口 IP 能用**。其它地区
+（实测香港机房、乌克兰代理都不行）发消息后会拿到一段被当成正文的拒绝文：
+
+```
+The free version of this model, supported by ads, is available only in these countries:
+United States, Canada, United Kingdom, Australia, New Zealand, and Ireland.
+Pick the paid version of the same model, or pick another model
+```
+
+`particle/particle-1` 无此限制（`ads: null`），任何出口都能用。
+
+实测：同一账号从美国出口（IPv6, Oracle San Jose）跑 3 个模型都正常；从香港机房直连
+只有 particle 能跑、两个 ads 模型被拒。所以给账号挂一个允许地区的出口即可
+（插件支持 `邮箱:密码|http://user:pass@host:port`）。
+
 ## 7. 现有实现（学习资料）
 
 - [`haohaomin/capy2api-go`](https://github.com/haohaomin/capy2api-go) — Go，完整网关（OpenAI /

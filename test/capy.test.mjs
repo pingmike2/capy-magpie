@@ -6,7 +6,7 @@ import { encodeAccount, decodeAccount } from "../index.mjs"
 import { parseCredential } from "../lib/login.mjs"
 import { isFirstPartyModel, extractAnswer } from "../lib/capy.mjs"
 import { fallbackModels, normalizeModels } from "../lib/models.mjs"
-import { buildPlainPrompt, parseToolDecision, TOOL_PROTOCOL } from "../lib/chat.mjs"
+import { buildPlainPrompt, parseToolDecision, TOOL_PROTOCOL, regionRefusal } from "../lib/chat.mjs"
 
 test("账号存档能原样解回来，坏数据返回 null", () => {
   const acc = { c: "eyJhbGciOi.cookie.sig", o: "org_1", t: "jam_1", d: { deviceId: "device_1", token: "capyd_x" } }
@@ -28,6 +28,25 @@ test("凭据解析：cookie / __client= / 邮箱:密码", () => {
   assert.equal(p.email, "me@example.com")
   assert.equal(p.password, "pa:ss:word")
   assert.equal(parseCredential("  ").kind, "empty")
+})
+
+test("凭据末尾可以挂出口代理", () => {
+  const withProxy = parseCredential("me@example.com:pw|http://u:p@1.2.3.4:8080")
+  assert.equal(withProxy.kind, "password")
+  assert.equal(withProxy.password, "pw")
+  assert.equal(withProxy.proxy, "http://u:p@1.2.3.4:8080")
+  const cookieWithProxy = parseCredential("__client=eyJhbGciOi.a.b|socks5://h:1080")
+  assert.equal(cookieWithProxy.kind, "cookie")
+  assert.equal(cookieWithProxy.cookie, "eyJhbGciOi.a.b")
+  assert.equal(cookieWithProxy.proxy, "socks5://h:1080")
+  assert.equal(parseCredential("me@example.com:pw").proxy, "")
+})
+
+test("地区限制的拒绝文本被识别成错误而不是正文", () => {
+  const msg = "The free version of this model, supported by ads, is available only in these countries: United States, Canada, United Kingdom, Australia, New Zealand, and Ireland. Pick the paid version"
+  const hint = regionRefusal(msg)
+  assert.ok(hint.includes("United States"))
+  assert.equal(regionRefusal("你好，我是一个模型"), "")
 })
 
 test("免费模型判据：三项价格为 0 才算，缺一条就排除", () => {

@@ -13,12 +13,13 @@ import { parseCredential, loginWithPassword } from "./lib/login.mjs"
 import { createCapySession, capyMe, capyOrganizations } from "./lib/capy.mjs"
 import { ensureTemplateJam, findTemplate } from "./lib/bootstrap.mjs"
 import { callCapyChat } from "./lib/chat.mjs"
+import { makeFetch } from "./lib/fetch.mjs"
 
-const VERSION = "0.1.0"
+const VERSION = "0.2.0"
 const log = (msg) => { if (process.env.CAPY_DEBUG) console.error(`[capy] ${msg}`) }
 
 // ── 账号存档：access 是一段自带版本号的不透明串 ────────────────────────────────
-// { c: Cookie, o: orgId, t: templateJam, d: { deviceId, token } }
+// { c: Cookie, o: orgId, t: templateJam, d: { deviceId, token }, p: 出口代理(可选) }
 export function encodeAccount(acc) {
   return "capy1:" + Buffer.from(JSON.stringify(acc)).toString("base64url")
 }
@@ -36,16 +37,18 @@ export function decodeAccount(access) {
 }
 
 /** 用刚拿到手的凭据建账号存档：校验 → 找组织 → 自举模板线程。 */
-async function buildAccount(rawInput, { signal, prev = null } = {}) {
+async function buildAccount(rawInput, { signal, prev = null, proxy = "" } = {}) {
   const cred = parseCredential(rawInput)
   if (cred.kind === "empty") throw new Error("请粘贴 Clerk 的 __client cookie，或 邮箱:密码")
+  const proxyUrl = String(proxy || cred.proxy || prev?.p || "").trim()
+  const fetchFn = makeFetch(proxyUrl)
   let cookie = cred.cookie
   let email = ""
   if (cred.kind === "password") {
     cookie = await loginWithPassword(cred.email, cred.password, { signal })
     email = cred.email
   }
-  const session = createCapySession({ cookie, fetchFn: fetch })
+  const session = createCapySession({ cookie, fetchFn })
   const me = await capyMe(session, signal)
   email = email || String(me?.email || "")
   const orgs = await capyOrganizations(session, signal)
@@ -65,19 +68,19 @@ async function buildAccount(rawInput, { signal, prev = null } = {}) {
     device = boot.device
   }
   if (!template) throw new Error("没能建出模板线程（Capy 那边拒绝了建设备线程）")
-  return { c: cookie, o: org.id, t: template, d: device }
+  return { c: cookie, o: org.id, t: template, d: device, p: proxyUrl }
 }
 
 // ── 凭据方法：一个输入框，cookie 或 邮箱:密码 都吃 ─────────────────────────────
 const credentialMethod = {
   type: "api",
-  label: "Capy 账号（__client cookie 或 邮箱:密码）",
-  placeholder: "uyy@example.com:密码   或   __client=eyJhbG…",
+  label: "Capy 账号（邮箱:密码 或 __client cookie，末尾可 |出口代理）",
+  placeholder: "邮箱:密码[|出口代理]  或  __client=eyJhbG…",
   async authorize(inputs, { signal } = {}) {
     const raw = typeof inputs === "string" ? inputs : inputs?.key ?? inputs?.value ?? inputs?.access ?? ""
     try {
       const acc = await buildAccount(raw, { signal })
-      const session = createCapySession({ cookie: acc.c, fetchFn: fetch })
+      const session = createCapySession({ cookie: acc.c, fetchFn: makeFetch(acc.p) })
       const me = await capyMe(session, signal)
       return {
         type: "success",
@@ -126,7 +129,7 @@ export const CapyPlugin = async () => ({
         if (busy) return false
         busy = true
         try {
-          acc = await buildAccount(acc.c, { prev: acc })
+          acc = await buildAccount(acc.c, { prev: acc, proxy: acc.p })
           return true
         } catch (err) {
           log(`重新自举模板失败：${err?.message || err}`)
@@ -170,7 +173,7 @@ export const CapyPlugin = async () => ({
             bodyBuffer,
             modelId: model,
             meta,
-            fetchFn: fetch,
+            fetchFn: makeFetch(acc.p),
             signal,
           })
 
@@ -205,7 +208,7 @@ export const CapyPlugin = async () => ({
       const acc = decodeAccount(auth?.access ?? auth?.key ?? "")
       if (!acc) return provider.models || fallbackModels()
       try {
-        const session = createCapySession({ cookie: acc.c, fetchFn: fetch })
+        const session = createCapySession({ cookie: acc.c, fetchFn: makeFetch(acc.p) })
         return await fetchModels(session, acc.o, provider.models || fallbackModels())
       } catch {
         return provider.models || fallbackModels()

@@ -49,9 +49,22 @@ magpie provider test capy      # ✓ chat
 一个输入框，两种写法都吃：
 
 ```
-you@example.com:你的密码              # 邮箱 + 密码，插件走 Clerk FAPI 自己登
-__client=eyJhbGciOi...                # 或者直接粘浏览器里的 Clerk __client cookie
+you@example.com:你的密码                        # 邮箱 + 密码，插件走 Clerk FAPI 自己登
+__client=eyJhbGciOi...                          # 或者直接粘浏览器里的 Clerk __client cookie
+you@example.com:你的密码|http://u:p@host:port   # 末尾加 |出口代理（见下「地区限制」）
 ```
+
+**两个广告模型有地区限制**：只有 US / CA / UK / AU / NZ / IE 的出口 IP 能用，
+其它地区直连会拿到一句 "The free version of this model, supported by ads, is available
+only in these countries…"。这时给凭据加上 `|http://user:pass@host:port`（或 socks5://），
+插件会把所有 Capy 请求走那个出口；`particle/particle-1` 不受限制，不需要代理。
+插件会认这句拒绝，按 `403 region_restricted` 报错，而不是把它当成模型正文。
+
+**这不是「没看广告」**：Capy 没有「看完广告解锁」的接口（桌面端 `app.asar` 里只有 admin 侧的
+`/admin/orgs/:orgId/sponsored-allowances`，用户侧没有 impression/reward 端点；`capy2api-go`
+里也只带一个 `ads-models` 客户端能力位）。广告是 App 里展示给用户的，服务端只按**请求出口 IP**
+判断能不能用广告模型 —— 所以改文档、加 `x-forwarded-for`/`cf-ipcountry` 之类的头都绕不过
+（实测无效），只能换出口。
 
 登录成功后插件会顺手做完剩下的三件事，并把它们一起存进这个账号的档案里：
 
