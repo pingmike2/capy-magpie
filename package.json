@@ -1,0 +1,51 @@
+{
+  "name": "opencode-capy-auth",
+  "version": "0.1.0",
+  "description": "Capy (capy.ai) 免费广告模型的 magpie / OpenCode provider 插件：Clerk 登录 → 自建设备 → 子线程跑推理，零额度。",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "lib/",
+    "docs/PROTOCOL.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "magpie",
+    "magpie-plugin",
+    "capy",
+    "provider",
+    "free-models",
+    "ads"
+  ],
+  "license": "MIT",
+  "author": "pingmike2",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pingmike2/capy-magpie.git"
+  },
+  "homepage": "https://github.com/pingmike2/capy-magpie",
+  "bugs": {
+    "url": "https://github.com/pingmike2/capy-magpie/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "optionalDependencies": {
+    "ws": "^8.18.0"
+  },
+  "magpie": {
+    "name": "Capy Magpie",
+    "summary": {
+      "en": "Capy's three zero-cost models (2 ad-sponsored + 1 free) inside magpie / OpenCode. Sign in with email:password, no desktop app needed.",
+      "zh": "把 Capy 的 3 个零消耗模型（2 广告赞助 + 1 纯免费）接进 magpie / OpenCode；邮箱:密码登录，不用装桌面端。"
+    },
+    "maxConcurrency": 2
+  }
+}
