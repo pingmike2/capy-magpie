@@ -15,7 +15,7 @@ import { ensureTemplateJam, findTemplate } from "./lib/bootstrap.mjs"
 import { callCapyChat } from "./lib/chat.mjs"
 import { makeFetch } from "./lib/fetch.mjs"
 
-const VERSION = "0.2.3"
+const VERSION = "0.2.4"
 const log = (msg) => { if (process.env.CAPY_DEBUG) console.error(`[capy] ${msg}`) }
 
 // ── 账号存档：access 是一段自带版本号的不透明串 ────────────────────────────────
@@ -75,9 +75,24 @@ async function buildAccount(rawInput, { signal, prev = null, proxy = "" } = {}) 
 const credentialMethod = {
   type: "api",
   label: "Capy 账号（邮箱:密码 或 __client cookie，末尾可 |出口代理）",
+  // ★ magpie 对 type:"api" 的方法：没有 prompts 时，用户输入只会作为 `key` 传给宿主，
+  //   而 authorize(inputs) 收到的 inputs 是空对象 {}（2026-12-19 实测，CLI 与 Web 都一样）。
+  //   加一个 password prompt 后宿主改成先问这一项、把答案放进 inputs.credential，
+  //   用户输入这才到得了 authorize()。（prompts 里的 key 就是 inputs 的字段名）
+  prompts: [
+    {
+      type: "password",
+      key: "credential",
+      message: "Capy 凭据：邮箱:密码[|出口代理] 或 __client=eyJhbG…",
+      placeholder: "邮箱:密码[|出口代理]  或  __client=eyJhbG…",
+      required: true,
+    },
+  ],
   placeholder: "邮箱:密码[|出口代理]  或  __client=eyJhbG…",
   async authorize(inputs, { signal } = {}) {
-    const raw = typeof inputs === "string" ? inputs : inputs?.key ?? inputs?.value ?? inputs?.access ?? ""
+    const raw = typeof inputs === "string"
+      ? inputs
+      : inputs?.credential ?? inputs?.key ?? inputs?.value ?? inputs?.access ?? ""
     try {
       const acc = await buildAccount(raw, { signal })
       const session = createCapySession({ cookie: acc.c, fetchFn: makeFetch(acc.p) })

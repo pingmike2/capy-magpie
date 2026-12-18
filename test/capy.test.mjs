@@ -124,3 +124,17 @@ test("工具决策：包在 markdown 代码块里也能解析", () => {
   const d2 = parseToolDecision(withProse, nonce, "auto", tools, true)
   assert.equal(d2.content, "答案")
 })
+
+test("登录方法：用 password prompt 让宿主把输入放进 inputs.credential", async () => {
+  const { CapyPlugin } = await import("../index.mjs")
+  const plugin = await CapyPlugin()
+  const m = plugin.auth.methods[0]
+  assert.equal(m.type, "api")
+  assert.ok(Array.isArray(m.prompts) && m.prompts.length === 1)
+  assert.equal(m.prompts[0].type, "password")
+  assert.equal(m.prompts[0].key, "credential")
+  // 输入为空时（宿主没传）必须给出可读的失败，不能崩
+  const r = await m.authorize({})
+  assert.equal(r.type, "failed")
+  assert.ok(r.error.includes("__client") || r.error.includes("cookie"))
+})
