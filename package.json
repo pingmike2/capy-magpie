@@ -1,6 +1,6 @@
 {
   "name": "opencode-capy-auth",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Capy (capy.ai) 免费广告模型的 magpie / OpenCode provider 插件：Clerk 登录 → 自建设备 → 子线程跑推理，零额度。",
   "type": "module",
   "main": "./index.mjs",

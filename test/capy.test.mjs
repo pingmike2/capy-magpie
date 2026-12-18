@@ -110,3 +110,17 @@ test("工具决策：非 JSON 的纯文本被当成最终回答", () => {
   assert.equal(d.toolCalls.length, 0)
   assert.equal(d.content, "就是一段普通回答")
 })
+
+test("工具决策：包在 markdown 代码块里也能解析", () => {
+  const tools = [{ type: "function", function: { name: "get_time", parameters: { type: "object", properties: { tz: { type: "string" } }, required: ["tz"] } } }]
+  const nonce = "n-1"
+  const fenced = "```json\n" + JSON.stringify({ protocol: TOOL_PROTOCOL, request_id: nonce, kind: "tool_calls", calls: [{ name: "get_time", arguments: { tz: "UTC" } }] }) + "\n```"
+  const d = parseToolDecision(fenced, nonce, "auto", tools, true)
+  assert.equal(d.toolCalls.length, 1)
+  assert.equal(d.toolCalls[0].function.name, "get_time")
+  assert.equal(d.finishReason, "tool_calls")
+
+  const withProse = "好的，我来调用工具：" + JSON.stringify({ protocol: TOOL_PROTOCOL, request_id: nonce, kind: "final", content: "答案" })
+  const d2 = parseToolDecision(withProse, nonce, "auto", tools, true)
+  assert.equal(d2.content, "答案")
+})
