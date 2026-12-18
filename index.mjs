@@ -179,7 +179,7 @@ export const CapyPlugin = async () => ({
           if (!res.ok) {
             let text = ""
             try { text = await res.clone().text() } catch { /* ignore */ }
-            if (/没有可复用的线程|template|404/i.test(text)) {
+            if (/没有可复用的线程|template_jam|template jam|jam not found|HTTP 404/i.test(text)) {
               if (await rebootstrap()) {
                 meta.templateJam = acc.t
                 res = await run()
