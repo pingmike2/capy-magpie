@@ -15,7 +15,7 @@ import { ensureTemplateJam, findTemplate } from "./lib/bootstrap.mjs"
 import { callCapyChat } from "./lib/chat.mjs"
 import { makeFetch } from "./lib/fetch.mjs"
 
-const VERSION = "0.2.0"
+const VERSION = "0.2.2"
 const log = (msg) => { if (process.env.CAPY_DEBUG) console.error(`[capy] ${msg}`) }
 
 // ── 账号存档：access 是一段自带版本号的不透明串 ────────────────────────────────

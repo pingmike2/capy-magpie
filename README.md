@@ -58,7 +58,9 @@ you@example.com:你的密码|http://u:p@host:port   # 末尾加 |出口代理（
 其它地区直连会拿到一句 "The free version of this model, supported by ads, is available
 only in these countries…"。这时给凭据加上 `|http://user:pass@host:port`（或 socks5://），
 插件会把所有 Capy 请求走那个出口；`particle/particle-1` 不受限制，不需要代理。
-插件会认这句拒绝，按 `403 region_restricted` 报错，而不是把它当成模型正文。
+出口代理支持 `http://` 和 `socks5://` 两种（Bun 的 fetch 不认 socks5，插件里带了个
+本机 CONNECT 桥把它翻译成 Http 代理）。插件会认这句拒绝，按 `403 region_restricted` 报错，
+而不是把它当成模型正文。
 
 **这不是「没看广告」**：Capy 没有「看完广告解锁」的接口（桌面端 `app.asar` 里只有 admin 侧的
 `/admin/orgs/:orgId/sponsored-allowances`，用户侧没有 impression/reward 端点；`capy2api-go`
